@@ -83,3 +83,19 @@ implementation (same server and same throwaway key as above, revoked since):
   end-to-end UI test still pending).
 - [ ] Check the dismiss-failure case (e.g. server unreachable during the call): the error banner
   above the list shows up correctly without making the other alerts disappear.
+
+## App update entry (2026-12-26)
+
+A new version of the app itself is listed above the server's alerts (`AppUpdateRepository`).
+
+- Source: `GET https://f-droid.org/api/v1/packages/app.nasmanager` (checked live, no key needed):
+  `{"packageName", "suggestedVersionCode", "packages": [{"versionName", "versionCode"}]}`.
+  `suggestedVersionCode` is compared with the installed one.
+- F-Droid only: nearly all users install from there, and it avoids announcing a GitHub release
+  F-Droid hasn't published yet. Someone who installed the GitHub APK may be unable to update from
+  F-Droid without uninstalling first, if the signatures differ.
+- Off by default, since it contacts a third party; described in the store listing.
+- Failures are silent and retried the next day; the known version is kept across restarts.
+
+- [x] Confirmed working by the user on 2026-12-26 with an outdated debug build (`versionCode`
+  lowered locally).

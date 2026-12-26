@@ -32,7 +32,7 @@ graph TB
 
     Rpc --> TrueNAS[("TrueNAS Scale server<br/>wss://host:port/api/current")]
 
-    FeatureScreens -. app icons only .-> ImageClient["imageOkHttpClient<br/>(unauthenticated)"]
+    FeatureScreens -. app icons, update check .-> ImageClient["imageOkHttpClient<br/>(unauthenticated)"]
     ImageClient --> CDN[("Public CDN<br/>media.sys.truenas.net")]
 
     SessionPrefs -. encrypted via .-> Keystore[("Android Keystore")]
@@ -71,6 +71,7 @@ Unencrypted HTTP (`ws://`, no certificate) is allowed to any address (IP or host
 - [x] Navigation menu (side drawer): Dashboard, Storage, Reporting, Apps, System, Alerts, Logout, Restart, Shut down
 - [x] System back button/gesture steps back through the drawer navigation instead of closing the app
 - [x] System alerts (badge, list, "Dismiss" per alert — real server call)
+- [x] Optional check for a new app version on F-Droid (off by default, listed in Alerts)
 - [x] Installed apps: status, start/stop, individual or bulk update ("Update All"); catalog ("Discover Apps") not browsable yet
 - [x] System screen: General settings, Network, Boot (read-only), Services (start/stop, start automatically)
 - [x] Restart / shut down the server from the menu, with a confirmation dialog (requires a full admin account)

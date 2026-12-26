@@ -70,6 +70,12 @@ server: login + near-real-time system dashboard + detailed reporting graphs.
   open + manual refresh, not polled), red badge on the drawer entry, "Dismiss" button per alert
   (`alert.dismiss`, real server call). Full detail of the API formats verified live is in
   `ALERTS_TODO.md`.
+- **App update check** (`data/update`): opt-in (off by default, switch in the Alerts screen), asks
+  the F-Droid API at most once a day while the app is open and lists a newer version of this app
+  with the alerts (counted in the badge, local "Dismiss" per version). F-Droid only, not GitHub:
+  releases reach F-Droid days later and must not be announced before. Goes through the
+  unauthenticated `imageOkHttpClient`; no background work, no system notification, no APK download.
+  See `ALERTS_TODO.md`.
 - **Apps** (`AppsScreen.kt`): screen reachable from the drawer, lists `app.query` (loaded on open,
   not polled) with an "Update" button per app (`app.upgrade`, a middleware job polled via
   `core.get_jobs` to completion) and "Update All" (same mechanism run in parallel across every app

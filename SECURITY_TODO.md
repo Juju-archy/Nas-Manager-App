@@ -459,6 +459,42 @@ HTTPS).
 - [ ] Confirm in a release build's dex that no `com.google.crypto.tink` / `androidx.security.crypto`
   class is left (the dependency tree already shows none).
 
+## Dependency update + CVE scan (2026-12-26)
+
+| Dependency | Before | After |
+|---|---|---|
+| AGP | 9.3.2 | 9.5.3 |
+| Gradle wrapper | 9.5.0 | 9.9.4 (jar and distribution checksums match the official ones) |
+| Kotlin (+ Compose compiler) | 2.4.20 | 2.5.0 |
+| Compose BOM | 2026.09.00 | 2026.12.00 |
+| `core-ktx` | 1.19.0 | 1.20.0 |
+| `lifecycle-*` | 2.11.0 | 2.11.1 |
+| `activity-compose` | 1.13.0 | 1.13.1 |
+| OkHttp | 5.5.0 | 5.5.1 |
+| Gson | 2.14.0 | 2.15.0 |
+| `compileSdk` | 37.0 | 37.2 (Compose 1.13.1 requires at least 37.1; `targetSdk` stays 37) |
+
+Coroutines, AndroidSVG, JUnit, `androidx.test` were already at their latest stable release.
+
+**AGP / Android Studio**: the September blocker is gone, Google's compatibility table lists
+AGP 7.1-9.5 for Android Studio Rabbit 3 (2026.2.3). AGP 9.5 needs Studio Rabbit 2 or later.
+
+**CVE scan** (OSV.dev, control query on a known-vulnerable version returned hits):
+
+- APK (`releaseRuntimeClasspath`), unit test and `androidTest` classpaths: **0 known vulnerabilities**.
+- Build classpath (first time it is scanned): 8 advisories, down from 11 before the update, all in
+  AGP's own transitive dependencies (Bouncy Castle 1.80.2, Guava 33.4.0, commons-lang3 3.16.0,
+  jose4j 0.9.5, jdom2 2.0.6). None ends up in the APK. Not overridden: forcing versions inside AGP
+  risks breaking the build; re-check at each AGP update.
+
+Verified: unit tests, `assembleDebug`, `assembleRelease` (R8), `lintDebug` (0 errors) and
+`compileDebugAndroidTestKotlin` all pass; on an API 37 emulator, the R8 release build
+restores its saved session and shows live System, CPU and Memory data from a real server.
+
+- [ ] Sync the project in Android Studio.
+- [ ] Finish the smoke test of the release build against a real server: fresh login, graphs, apps,
+  alerts, system (only session restore and the top of the dashboard were checked).
+
 ## Points of attention
 
 - ~~**`app/build.gradle.kts`**: `buildTypes.release.optimization.enable = false`~~ — fixed

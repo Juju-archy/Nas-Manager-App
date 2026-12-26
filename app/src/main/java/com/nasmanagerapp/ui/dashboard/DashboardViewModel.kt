@@ -22,6 +22,8 @@ import com.nasmanagerapp.data.dashboard.ServiceChange
 import com.nasmanagerapp.data.dashboard.ServiceInfo
 import com.nasmanagerapp.data.dashboard.SystemGeneralSettings
 import com.nasmanagerapp.data.dashboard.SystemInfo
+import com.nasmanagerapp.data.update.AppUpdate
+import com.nasmanagerapp.data.update.AppUpdateRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -66,6 +68,9 @@ data class DashboardUiState(
     val isLoadingAlerts: Boolean = false,
     val alertsError: String? = null,
     val dismissingAlertIds: Set<String> = emptySet(),
+    /** A newer version of this app on F-Droid, listed with the alerts — see `AppUpdateRepository`. */
+    val appUpdate: AppUpdate? = null,
+    val appUpdateCheckEnabled: Boolean = false,
     val apps: List<AppInfo> = emptyList(),
     val isLoadingApps: Boolean = false,
     val appsError: String? = null,
@@ -100,7 +105,10 @@ data class DashboardUiState(
  * [POLL_INTERVAL_MILLIS] as long as this ViewModel is alive — the polling coroutine runs in
  * [viewModelScope], so it's cancelled automatically when the dashboard screen is left.
  */
-class DashboardViewModel(private val repository: DashboardRepository) : ViewModel() {
+class DashboardViewModel(
+    private val repository: DashboardRepository,
+    private val appUpdateRepository: AppUpdateRepository,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState())
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
@@ -110,6 +118,7 @@ class DashboardViewModel(private val repository: DashboardRepository) : ViewMode
     init {
         loadSystemInfo()
         loadAlerts()
+        checkAppUpdate()
         startPolling()
         viewModelScope.launch {
             repository.authRejected.collect { rejected -> _uiState.update { it.copy(signedOut = rejected) } }
@@ -245,6 +254,35 @@ class DashboardViewModel(private val repository: DashboardRepository) : ViewMode
                         )
                     }
                 }
+        }
+    }
+
+    /** Shows the already known update at once, then asks F-Droid if the daily check is due. */
+    fun checkAppUpdate() {
+        publishAppUpdate()
+        viewModelScope.launch {
+            appUpdateRepository.checkIfDue()
+            publishAppUpdate()
+        }
+    }
+
+    fun setAppUpdateCheckEnabled(enabled: Boolean) {
+        appUpdateRepository.isEnabled = enabled
+        checkAppUpdate()
+    }
+
+    /** Local only, unlike [dismissAlert]: hides this version until a newer one is published. */
+    fun dismissAppUpdate(update: AppUpdate) {
+        appUpdateRepository.dismiss(update)
+        publishAppUpdate()
+    }
+
+    private fun publishAppUpdate() {
+        _uiState.update {
+            it.copy(
+                appUpdate = appUpdateRepository.pendingUpdate(),
+                appUpdateCheckEnabled = appUpdateRepository.isEnabled,
+            )
         }
     }
 
@@ -513,6 +551,6 @@ class DashboardViewModel(private val repository: DashboardRepository) : ViewMode
 class DashboardViewModelFactory(private val app: TrueNasApplication) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         @Suppress("UNCHECKED_CAST")
-        return DashboardViewModel(app.dashboardRepository) as T
+        return DashboardViewModel(app.dashboardRepository, app.appUpdateRepository) as T
     }
 }

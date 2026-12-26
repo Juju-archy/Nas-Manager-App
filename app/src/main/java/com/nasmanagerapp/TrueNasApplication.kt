@@ -10,6 +10,8 @@ import com.nasmanagerapp.data.network.NetworkModule
 import com.nasmanagerapp.data.network.TrueNasRpcClient
 import com.nasmanagerapp.data.network.TrueNasUrl
 import com.nasmanagerapp.data.theme.ThemePreferences
+import com.nasmanagerapp.data.update.AppUpdatePreferences
+import com.nasmanagerapp.data.update.AppUpdateRepository
 import okhttp3.OkHttpClient
 
 class TrueNasApplication : Application() {
@@ -29,8 +31,9 @@ class TrueNasApplication : Application() {
     }
 
     /**
-     * Separate client for external, unauthenticated resources — currently
-     * just the app catalog's icon URLs (`https://media.sys.truenas.net/...`, see `APPS_TODO.md`),
+     * Separate client for external, unauthenticated resources — the app catalog's icon URLs
+     * (`https://media.sys.truenas.net/...`, see `APPS_TODO.md`) and the opt-in update check
+     * (`https://f-droid.org`, see [AppUpdateRepository]),
      * which aren't served by the user's own TrueNAS and shouldn't receive its credentials.
      * Icons are only requested over HTTPS (`httpsIconUrl`), so redirects that switch scheme are
      * refused — OkHttp would otherwise follow an `https://` → `http://` redirect by default.
@@ -45,6 +48,14 @@ class TrueNasApplication : Application() {
 
     val themePreferences: ThemePreferences by lazy {
         ThemePreferences(this)
+    }
+
+    val appUpdateRepository: AppUpdateRepository by lazy {
+        AppUpdateRepository(
+            imageOkHttpClient,
+            AppUpdatePreferences(this),
+            installedVersionCode = packageManager.getPackageInfo(packageName, 0).longVersionCode,
+        )
     }
 
     val authRepository: TrueNasAuthRepository by lazy {

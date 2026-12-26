@@ -163,7 +163,7 @@ fun DashboardRoute(
             AppDrawerContent(
                 username = app.currentUsername,
                 currentDestination = currentDestination,
-                alertCount = uiState.alerts.size,
+                alertCount = uiState.alerts.size + (if (uiState.appUpdate != null) 1 else 0),
                 isDarkTheme = isDarkTheme,
                 onToggleTheme = onToggleTheme,
                 onOpenAlerts = {
@@ -201,8 +201,13 @@ fun DashboardRoute(
             showAlerts -> {
                 AlertsRoute(
                     uiState = uiState,
-                    onLoadAlerts = viewModel::loadAlerts,
+                    onLoadAlerts = {
+                        viewModel.loadAlerts()
+                        viewModel.checkAppUpdate()
+                    },
                     onDismissAlert = viewModel::dismissAlert,
+                    onDismissAppUpdate = viewModel::dismissAppUpdate,
+                    onAppUpdateCheckChange = viewModel::setAppUpdateCheckEnabled,
                     onBack = { showAlerts = false },
                 )
             }

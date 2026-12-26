@@ -1,0 +1,4 @@
+New:
+• Get told when a new version of the app is available on F-Droid: turn on "Check for app updates" at the bottom of the Alerts screen. Off by default; when on, the app asks f-droid.org at most once a day, and nothing about your server is sent
+Improved:
+• Updated the libraries the app is built with
