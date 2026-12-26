@@ -29,7 +29,7 @@ NasManager is an unofficial companion client for TrueNAS® SCALE servers. It tal
 <li><b>Reverse proxy</b>: behind an authenticating proxy, enter its Basic auth credentials (Pangolin header auth, nginx, Traefik, Caddy, Authelia…) or a Cloudflare Access service token. HTTPS only; browser-based SSO logins are not supported.</li>
 <li><b>Unencrypted HTTP</b>: HTTPS is recommended. Plain HTTP (IP address or hostname) is possible, but only after you explicitly check a box accepting the risk: your credentials then travel in clear text on the network.</li>
 <li><b>Credential storage</b>: by default, credentials are only kept in memory. If you check "Stay logged in", they are saved on the device, encrypted with AES-GCM using a key held in the Android Keystore. "Stay logged in" is unavailable for an HTTP address, so a saved password is never sent automatically in clear text.</li>
-<li><b>Network connections</b>: the app only connects to the server address you enter, plus, on the Apps screen, the public TrueNAS icon CDN (media.sys.truenas.net) to display app icons. Your credentials are never sent to that CDN.</li>
+<li><b>Network connections</b>: the app only connects to the server address you enter, plus, on the Apps screen, the public TrueNAS icon CDN (media.sys.truenas.net) to display app icons. If you turn on “Check for app updates” in Alerts (off by default), it also asks f-droid.org at most once a day whether a new version is out. Your credentials are never sent to either.</li>
 </ul>
 
 <b>Requirements and limits</b>

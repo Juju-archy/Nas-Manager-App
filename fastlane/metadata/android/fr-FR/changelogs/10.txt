@@ -1,0 +1,4 @@
+Nouveautés :
+• Soyez prévenu quand une nouvelle version de l'app est disponible sur F-Droid : activez « Check for app updates » en bas de l'écran Alerts. Désactivé par défaut ; une fois activé, l'app interroge f-droid.org une fois par jour au plus, sans transmettre d'information sur votre serveur
+Améliorations :
+• Mise à jour des bibliothèques utilisées par l'app

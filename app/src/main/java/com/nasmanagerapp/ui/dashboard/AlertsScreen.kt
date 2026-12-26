@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -24,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -31,10 +34,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.nasmanagerapp.data.dashboard.AlertInfo
 import com.nasmanagerapp.data.dashboard.AlertLevel
+import com.nasmanagerapp.data.update.AppUpdate
+import com.nasmanagerapp.data.update.AppUpdateRepository
 
 /**
  * Alerts screen, reachable from the drawer's "Alerts" entry — see
@@ -42,12 +49,17 @@ import com.nasmanagerapp.data.dashboard.AlertLevel
  * button ([DashboardViewModel.dismissAlert]/[DashboardRepository.dismissAlert]) that mirrors the
  * TrueNAS web dashboard's own Dismiss action (curl-verified against a real server, see
  * `ALERTS_TODO.md`) — it's a real server-side dismissal, not just a local "seen" flag.
+ *
+ * A new version of this app on F-Droid is listed first, if the user turned that check on (switch
+ * at the bottom); it doesn't come from the server and its "Dismiss" is local.
  */
 @Composable
 fun AlertsRoute(
     uiState: DashboardUiState,
     onLoadAlerts: () -> Unit,
     onDismissAlert: (String) -> Unit,
+    onDismissAppUpdate: (AppUpdate) -> Unit,
+    onAppUpdateCheckChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -57,8 +69,12 @@ fun AlertsRoute(
         isLoading = uiState.isLoadingAlerts,
         error = uiState.alertsError,
         dismissingAlertIds = uiState.dismissingAlertIds,
+        appUpdate = uiState.appUpdate,
+        appUpdateCheckEnabled = uiState.appUpdateCheckEnabled,
         onRefresh = onLoadAlerts,
         onDismiss = onDismissAlert,
+        onDismissAppUpdate = onDismissAppUpdate,
+        onAppUpdateCheckChange = onAppUpdateCheckChange,
         onBack = onBack,
         modifier = modifier,
     )
@@ -71,8 +87,12 @@ fun AlertsScreen(
     isLoading: Boolean,
     error: String?,
     dismissingAlertIds: Set<String>,
+    appUpdate: AppUpdate?,
+    appUpdateCheckEnabled: Boolean,
     onRefresh: () -> Unit,
     onDismiss: (String) -> Unit,
+    onDismissAppUpdate: (AppUpdate) -> Unit,
+    onAppUpdateCheckChange: (Boolean) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -102,6 +122,7 @@ fun AlertsScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (appUpdate != null) AppUpdateRow(appUpdate, onDismiss = { onDismissAppUpdate(appUpdate) })
             // A dismiss failure shouldn't hide an already-loaded list behind a full-screen error —
             // shown as a banner above it instead, [ErrorRow] below stays for the "couldn't load at
             // all" case.
@@ -118,13 +139,56 @@ fun AlertsScreen(
                 }
                 isLoading -> LoadingRow()
                 error != null -> ErrorRow(message = error, onRetry = onRefresh)
-                else -> Text(
+                appUpdate == null -> Text(
                     "No active alerts.",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            AppUpdateCheckSwitch(appUpdateCheckEnabled, onAppUpdateCheckChange)
         }
+    }
+}
+
+@Composable
+private fun AppUpdateRow(update: AppUpdate, onDismiss: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            AlertLevelChip(AlertLevel.INFO)
+            Spacer(Modifier.height(8.dp))
+            Text("NasManager ${update.versionName} is available on F-Droid.", style = MaterialTheme.typography.bodyLarge)
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Throws when no app can open the URL, see ProjectInfo.
+                Button(onClick = { runCatching { uriHandler.openUri(AppUpdateRepository.PAGE_URL) } }) {
+                    Text("View on F-Droid")
+                }
+                OutlinedButton(onClick = onDismiss) { Text("Dismiss") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppUpdateCheckSwitch(enabled: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = enabled, role = Role.Switch, onValueChange = onChange)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text("Check for app updates", style = MaterialTheme.typography.bodyLarge)
+            Text(
+                "Asks f-droid.org at most once a day, when the app is open. Nothing about your server is sent.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(16.dp))
+        Switch(checked = enabled, onCheckedChange = null)
     }
 }
 
